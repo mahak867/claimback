@@ -37,7 +37,7 @@ To train: `python tools/prepare_training.py split/ v1_clean.jsonl v2_clean.jsonl
 
 ## Model results: run 1 (26 Nov 2026)
 
-Qwen3.5-4B (Apache-2.0) with the LoRA adapter trained on dataset v2 by Adaption AutoScientist (1 epoch, 21 steps; training loss 1.05 to 0.33, eval loss 0.81 to 0.32). Tested on a stratified sample of **60 held-out v1 letters** ([eval/test_v1_sample60.jsonl](../eval/test_v1_sample60.jsonl), 6 per rejection reason), run on CPU. Predictions are saved in [eval/run1/](../eval/run1/).
+Qwen3.5-4B (Apache-2.0) with the LoRA adapter trained on dataset v2 by Adaption AutoScientist (1 epoch, 21 steps; training loss 1.05 to 0.33, eval loss 0.81 to 0.32). Tested on a stratified sample of **60 held-out v1 letters** ([eval/test_v1_sample60.jsonl](../eval/test_v1_sample60.jsonl), 6 per rejection reason), run on CPU.
 
 | Same 60 held-out letters | Rules | Classifier (v2) | Qwen3.5-4B, untuned | **Qwen3.5-4B, fine-tuned (run 1)** |
 | --- | --- | --- | --- | --- |

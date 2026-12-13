@@ -6,3 +6,4 @@ data/
 *.csv
 .env
 !eval/*.jsonl
+!eval/run*/*.jsonl

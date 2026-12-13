@@ -18,6 +18,15 @@ Built for AI Vibeathon 2026 (DotRepo, powered by Adaption), **Open Innovation** 
 4. Press **Draft my grievance letter**.
 5. Open **Verdict** and switch between the three sample cases and English, தமிழ் and हिन्दी.
 
+## Pitch deck
+
+[pitch/ClaimBack_pitch_deck.pdf](pitch/ClaimBack_pitch_deck.pdf) (10 slides). Edit [pitch/ClaimBack_pitch_deck.pptx](pitch/ClaimBack_pitch_deck.pptx) in PowerPoint or Google Slides, or change [pitch/build_deck.py](pitch/build_deck.py) and rebuild:
+
+```bash
+pip install python-pptx && python pitch/build_deck.py
+soffice --headless --convert-to pdf --outdir pitch pitch/ClaimBack_pitch_deck.pptx
+```
+
 ## Why
 
 - Indian insurers disallowed or rejected about ₹26,038 crore of health claims in FY24, and about 1 in 12 health claims in FY25.

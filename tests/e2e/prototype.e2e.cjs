@@ -54,8 +54,17 @@ async function audit(page, label, failures) {
   await page.click('#close');
   await page.click('#lang-hi');
   assert.match(await page.textContent('h1'), /मज़बूत/);
+  assert.ok((await page.textContent('main')).includes('अपील के आधार'));
+  assert.ok((await page.textContent('main')).includes('खारिज'));
   await page.click('#lang-ta');
   assert.match(await page.textContent('h1'), /வலுவான/);
+  assert.strictEqual(await page.getAttribute('main h1', 'lang'), 'ta');
+  // The whole verdict screen is in Tamil: labels, grounds, precedents and the tip; no English body text left.
+  const ta = await page.textContent('main');
+  for (const t of ['வழக்கின் வலிமை', 'மேல்முறையீட்டுக்கான காரணங்கள்', 'மோசடி எதுவும்', 'தள்ளுபடி', 'என் மேல்முறையீட்டுக் கடிதத்தை']) assert.ok(ta.includes(t), `Tamil verdict lacks ${t}`);
+  for (const en of ['After 60 months', 'Grounds for appeal', 'Past Ombudsman', 'Dismissed', 'bring your own medical records']) assert.ok(!ta.includes(en), `Tamil verdict still shows "${en}"`);
+  assert.strictEqual(await page.evaluate(() => document.documentElement.lang), 'en');
+  await audit(page, 'verdict/tamil', failures);
   await page.click('#lang-en');
 
   // Three sample cases: real precedents on case 1, a strong rule-based case 2, an honest "Fair" case 3.
@@ -71,6 +80,12 @@ async function audit(page, label, failures) {
   await page.click('#close');
   await page.evaluate(() => { location.hash = 'letter'; });
   assert.ok((await page.textContent('main')).includes('₹42,000'));
+
+  // The home page only claims what the prototype does today.
+  await page.evaluate(() => { location.hash = 'home'; });
+  const home = await page.textContent('main');
+  assert.ok(!home.includes('deleted after 24 hours') && !home.includes('Runs on our own'), 'home page overclaims');
+  assert.ok(home.includes('nothing is uploaded'));
 
   // Router ignores names that aren't screens (no prototype lookups).
   for (const bad of ['constructor', '__proto__', 'toString']) {

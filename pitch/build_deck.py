@@ -217,16 +217,17 @@ footer(s, "Code and results: github.com/mahak867/claimback (docs/results.md)")
 # 7. How it compares (honest version)
 s = slide(GREY)
 eyebrow(s, "How it compares")
-title(s, "Other tools read the letter. ClaimBack owns its model and proves every quote.", size=28)
+title(s, "Many tools draft appeals. ClaimBack runs on an open model it trained itself.", size=28)
 rows = [["", "ClaimBack", "Other open Indian claim tools", "Paid claim-help firms"],
-        ["Checks IRDAI rules and the escalation path", "Yes", "Yes, in most", "By hand"],
-        ["Our own fine-tuned open model, hostable on our server", "Yes", "No: off-the-shelf models through hosted APIs", "No"],
-        ["Appeal letter locked until every quote is found word for word", "Yes", "Not that we found", "No"],
-        ["Tamil", "Yes", "No: Hindi and English at most", "No"],
+        ["Main AI model", "Open Qwen3.5-4B we fine-tuned on Adaption", "Mostly hosted APIs (Gemini, Groq); a few run a stock local model", "People"],
+        ["IRDAI rules applied in code, each tied to its clause", "Yes, tested", "Yes, in most", "By hand"],
+        ["Letter blocked until every quote is found word for word", "Yes", "Some check quotes (Kavach, another ClaimBack)", "No"],
+        ["Tamil", "Yes", "Rare (ClaimVani, by voice)", "Varies"],
+        ["Letter checked without uploading it", "Yes, in the browser", "Mostly no: documents go to a server", "No"],
         ["Cost to the patient", "Free", "Free", "15–18% of the claim"]]
-cols = [Inches(4.6), Inches(1.5), Inches(3.75), W - 2 * M - Inches(9.85)]
-table(s, M, Inches(2.2), W - 2 * M, rows, cols, header_fill=WHITE, size=12, row_h=Inches(0.62))
-footer(s, "Compared with Bima Nyay, Bima Claim Saathi, ClauseWise and another project named ClaimBack, from their public READMEs on 13 Dec 2026.")
+cols = [Inches(3.9), Inches(2.45), Inches(3.75), W - 2 * M - Inches(10.1)]
+table(s, M, Inches(2.05), W - 2 * M, rows, cols, header_fill=WHITE, size=11.5, row_h=Inches(0.58))
+footer(s, "Compared with about 20 open Indian claim-appeal projects on GitHub, including Kavach, ClaimVani, Bima Nyay, Bima Claim Saathi, ClauseWise and others named ClaimBack, from their public READMEs on 13 Dec 2026.")
 
 # 8. The 24-hour round
 s = slide()

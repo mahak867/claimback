@@ -129,11 +129,26 @@ footer{border-top:1px solid var(--line);padding-block:20px;font-size:13px;color:
 const S = [['home','Start'],['try','Your letter'],['upload','Upload'],['analyse','Agent'],['verdict','Verdict'],['letter','Letter'],['track','Track']];
 let lang = 'en';
 const files = {};
+const tr = (o, tag='span', cls='') => { const t = typeof o === 'string' ? o : (o[lang] || o.en); return lang === 'en' || !t ? `<${tag}${cls?` class="${cls}"`:''}>${t}</${tag}>` : `<${tag} lang="${lang}" class="${lang}${cls?' '+cls:''}">${t}</${tag}>`; };
 const inr = n => '₹' + n.toLocaleString('en-IN');
 const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c]);
 const DOCS = [['rej','Rejection letter',1],['pol','Policy wording',0],['bill','Hospital bill or discharge summary',0],['ren','Renewal certificate',0]];
-const REAL_PREC_NOTE = 'Real published Ombudsman awards on the same reason (life insurance), from the open Alei dataset. The full product searches 3,831 rejection awards.';
-const NO_PREC_NOTE = 'No award in our sample set for this reason yet. The full product searches 3,831 published rejection awards.';
+const REAL_PREC_NOTE = {en:'Real published Ombudsman awards on the same reason (life insurance), from the open Alei dataset. The full product searches 3,831 rejection awards.',
+  ta:'அதே காரணம் தொடர்பான உண்மையான, வெளியிடப்பட்ட காப்பீட்டுக் குறைதீர்ப்பாளர் தீர்ப்புகள் (ஆயுள் காப்பீடு), திறந்த Alei தரவுத்தொகுப்பிலிருந்து. முழுமையான பயன்பாடு 3,831 மறுப்புத் தீர்ப்புகளில் தேடுகிறது.',
+  hi:'इसी आधार पर असली, प्रकाशित बीमा लोकपाल फ़ैसले (जीवन बीमा), खुले Alei डेटासेट से। पूरा उत्पाद 3,831 अस्वीकृति फ़ैसलों में खोजता है।'};
+const NO_PREC_NOTE = {en:'No award in our sample set for this reason yet. The full product searches 3,831 published rejection awards.',
+  ta:'இந்தக் காரணத்துக்கு எங்கள் மாதிரித் தொகுப்பில் இன்னும் தீர்ப்பு இல்லை. முழுமையான பயன்பாடு வெளியிடப்பட்ட 3,831 மறுப்புத் தீர்ப்புகளில் தேடுகிறது.',
+  hi:'इस आधार पर हमारे नमूना सेट में अभी कोई फ़ैसला नहीं है। पूरा उत्पाद 3,831 प्रकाशित अस्वीकृति फ़ैसलों में खोजता है।'};
+const UI = {
+  strength: {en:'Case strength', ta:'வழக்கின் வலிமை', hi:'मामले की मज़बूती'},
+  stake: {en:'At stake', ta:'கோரிக்கைத் தொகை', hi:'दावे की राशि'},
+  grounds: {en:'Grounds for appeal', ta:'மேல்முறையீட்டுக்கான காரணங்கள்', hi:'अपील के आधार'},
+  write: {en:'Write my appeal letter', ta:'என் மேல்முறையீட்டுக் கடிதத்தை எழுதுங்கள்', hi:'मेरा अपील पत्र लिखें'},
+  prec: {en:'Past Ombudsman decisions like yours', ta:'உங்களைப் போன்ற வழக்குகளில் குறைதீர்ப்பாளரின் முந்தைய தீர்ப்புகள்', hi:'आपके जैसे मामलों में लोकपाल के पिछले फ़ैसले'},
+  srcnote: {en:'', ta:'ஆதாரங்கள் மூல ஆவணங்களில் உள்ளபடி ஆங்கிலத்தில் காட்டப்படுகின்றன.', hi:'स्रोत मूल दस्तावेज़ों की तरह अंग्रेज़ी में दिखाए गए हैं।'},
+  Dismissed: {en:'Dismissed', ta:'தள்ளுபடி', hi:'खारिज'},
+  Allowed: {en:'Allowed', ta:'ஏற்கப்பட்டது', hi:'स्वीकृत'}
+};
 const CASES = [
 {
   label: 'Non-disclosure',
@@ -148,20 +163,24 @@ const CASES = [
     med: {e:'E5', t:'Pre-policy health check, 9 Apr 2019', q:'BP 128/82. No abnormalities detected. Accepted at standard rates.'}
   },
   grounds: [
-    {h:'The moratorium protects this claim', ta:'60 மாத தொடர் காப்பீட்டுக்குப் பிறகு இந்த காரணத்தால் மறுக்க முடியாது', hi:'60 महीने के लगातार कवर के बाद इस आधार पर दावा अस्वीकार नहीं किया जा सकता', b:'Your policy has run for 88 continuous months. After 60 months, an insurer cannot reject a claim for non-disclosure unless it proves fraud. The letter does not allege fraud.', c:['mor','pol','cert']},
-    {h:'The insurer checked your health before issuing the policy', ta:'பாலிசி வழங்கும் முன் காப்பீட்டு நிறுவனமே உடல்நலப் பரிசோதனை செய்தது', hi:'पॉलिसी जारी करने से पहले बीमा कंपनी ने ख़ुद आपकी स्वास्थ्य जाँच की थी', b:'A pre-policy check in April 2019 recorded normal blood pressure and accepted you at standard rates. The "undisclosed hypertension" claim conflicts with the insurer\'s own record.', c:['med','rej']}
+    {h:'The moratorium protects this claim', ta:'60 மாத தொடர் காப்பீட்டுக்குப் பிறகு இந்த காரணத்தால் மறுக்க முடியாது', hi:'60 महीने के लगातार कवर के बाद इस आधार पर दावा अस्वीकार नहीं किया जा सकता', b:'Your policy has run for 88 continuous months. After 60 months, an insurer cannot reject a claim for non-disclosure unless it proves fraud. The letter does not allege fraud.', bta:'உங்கள் பாலிசி 88 மாதங்களாகத் தொடர்ந்து நடைமுறையில் உள்ளது. 60 மாதங்களுக்குப் பிறகு, மோசடியை நிரூபிக்காமல், தகவல் மறைப்பு காரணமாக காப்பீட்டு நிறுவனம் கோரிக்கையை மறுக்க முடியாது. கடிதத்தில் மோசடி எதுவும் குற்றம் சாட்டப்படவில்லை.', bhi:'आपकी पॉलिसी 88 महीनों से लगातार चल रही है। 60 महीनों के बाद बीमा कंपनी धोखाधड़ी साबित किए बिना जानकारी छिपाने के आधार पर दावा अस्वीकार नहीं कर सकती। पत्र में धोखाधड़ी का कोई आरोप नहीं है।', c:['mor','pol','cert']},
+    {h:'The insurer checked your health before issuing the policy', ta:'பாலிசி வழங்கும் முன் காப்பீட்டு நிறுவனமே உடல்நலப் பரிசோதனை செய்தது', hi:'पॉलिसी जारी करने से पहले बीमा कंपनी ने ख़ुद आपकी स्वास्थ्य जाँच की थी', b:'A pre-policy check in April 2019 recorded normal blood pressure and accepted you at standard rates. The "undisclosed hypertension" claim conflicts with the insurer\'s own record.', bta:'ஏப்ரல் 2019இல் பாலிசிக்கு முந்தைய பரிசோதனையில் உங்கள் இரத்த அழுத்தம் இயல்பாக இருந்தது; நிலையான கட்டணத்தில் நீங்கள் ஏற்றுக்கொள்ளப்பட்டீர்கள். "மறைக்கப்பட்ட உயர் இரத்த அழுத்தம்" என்ற கூற்று காப்பீட்டு நிறுவனத்தின் சொந்தப் பதிவுக்கே முரணானது.', bhi:'अप्रैल 2019 में पॉलिसी से पहले की जाँच में आपका रक्तचाप सामान्य दर्ज हुआ और आपको सामान्य दरों पर स्वीकार किया गया। "छिपाया गया उच्च रक्तचाप" का दावा बीमा कंपनी के अपने रिकॉर्ड से मेल नहीं खाता।', c:['med','rej']}
   ],
   strength: 3,
   head: {en:'Strong case. Appeal this rejection', ta:'வலுவான வழக்கு. இந்த மறுப்பை எதிர்த்து மேல்முறையீடு செய்யுங்கள்', hi:'मज़बूत मामला। इस अस्वीकृति के ख़िलाफ़ अपील करें'},
   sum: {en:'2 grounds found, every citation verified. Your policy is past the 60-month moratorium and the letter alleges no fraud.',
-        ta:'உங்கள் பாலிசி 88 மாதங்களாக தொடர்ந்து உள்ளது. 60 மாதங்களுக்குப் பிறகு, மோசடி நிரூபிக்கப்படாவிட்டால், தகவல் மறைப்பு காரணமாக காப்பீட்டு நிறுவனம் கோரிக்கையை மறுக்க முடியாது.',
-        hi:'आपकी पॉलिसी 88 महीनों से लगातार चल रही है। 60 महीनों के बाद, धोखाधड़ी साबित किए बिना, बीमा कंपनी जानकारी छिपाने के आधार पर दावा अस्वीकार नहीं कर सकती।'},
+        ta:'2 காரணங்கள் கண்டறியப்பட்டன; ஒவ்வொரு மேற்கோளும் சரிபார்க்கப்பட்டது. உங்கள் பாலிசி 60 மாத மொரட்டோரியம் காலத்தைக் கடந்துவிட்டது; கடிதம் மோசடி எதையும் குற்றம் சாட்டவில்லை.',
+        hi:'2 आधार मिले, हर उद्धरण की जाँच हो चुकी है। आपकी पॉलिसी 60 महीने की मोरेटोरियम अवधि पार कर चुकी है और पत्र में धोखाधड़ी का कोई आरोप नहीं है।'},
   prec: [
-    ['LIC, Delhi (LI/BK-10/05-06): the insurer had medically examined the policyholder, but hospital records showed a two-year illness before the policy', 'Dismissed', 'lost'],
-    ['LIC, Kochi (IO/KCH/LI/21-001-675/2011-12): the insurer could not prove suppression of facts; paid with 9% interest', 'Allowed', 'won']
+    ['LIC, Delhi (LI/BK-10/05-06): the insurer had medically examined the policyholder, but hospital records showed a two-year illness before the policy', 'Dismissed', 'lost',
+     {ta:'LIC, டெல்லி (LI/BK-10/05-06): காப்பீட்டு நிறுவனம் பாலிசிதாரரை மருத்துவப் பரிசோதனை செய்திருந்தது; ஆனால் பாலிசிக்கு முன்பே இரண்டு ஆண்டு நோய் இருந்ததாக மருத்துவமனைப் பதிவுகள் காட்டின', hi:'LIC, दिल्ली (LI/BK-10/05-06): बीमा कंपनी ने पॉलिसीधारक की मेडिकल जाँच की थी, लेकिन अस्पताल के रिकॉर्ड में पॉलिसी से पहले दो साल की बीमारी दर्ज थी'}],
+    ['LIC, Kochi (IO/KCH/LI/21-001-675/2011-12): the insurer could not prove suppression of facts; paid with 9% interest', 'Allowed', 'won',
+     {ta:'LIC, கொச்சி (IO/KCH/LI/21-001-675/2011-12): தகவல் மறைக்கப்பட்டதைக் காப்பீட்டு நிறுவனத்தால் நிரூபிக்க முடியவில்லை; 9% வட்டியுடன் தொகை வழங்கப்பட்டது', hi:'LIC, कोच्चि (IO/KCH/LI/21-001-675/2011-12): बीमा कंपनी तथ्य छिपाना साबित नहीं कर सकी; 9% ब्याज के साथ भुगतान हुआ'}]
   ],
   precNote: REAL_PREC_NOTE,
-  precTip: 'Your 2019 health check helps, but bring your own medical records too: in the Delhi case, hospital notes outweighed the insurer\'s examination.',
+  precTip: {en:'Your 2019 health check helps, but bring your own medical records too: in the Delhi case, hospital notes outweighed the insurer\'s examination.',
+    ta:'உங்கள் 2019 உடல்நலப் பரிசோதனை உதவும்; ஆனால் உங்கள் சொந்த மருத்துவப் பதிவுகளையும் கொண்டு வாருங்கள்: டெல்லி வழக்கில், காப்பீட்டு நிறுவனத்தின் பரிசோதனையை விட மருத்துவமனைக் குறிப்புகளுக்கே அதிக எடை கொடுக்கப்பட்டது.',
+    hi:'आपकी 2019 की स्वास्थ्य जाँच मदद करती है, पर अपने मेडिकल रिकॉर्ड भी साथ रखें: दिल्ली वाले मामले में अस्पताल के नोट बीमा कंपनी की जाँच पर भारी पड़े।'},
   trace: [
     ['Reading rejection letter', 'Found: repudiated under Clause 7.3, non-disclosure of hypertension', 0],
     ['Reading policy wording (32 pages)', 'Clause 7.3 found on page 14; it refers to a 60-month moratorium', 0],
@@ -193,13 +212,13 @@ const CASES = [
     cert: {e:'E4', t:'Renewal schedule, page 1', q:'Policy continuously renewed without break since 01/01/2023.'}
   },
   grounds: [
-    {h:'The waiting period applied is longer than allowed', ta:'விதிக்கப்பட்ட காத்திருப்பு காலம் அனுமதிக்கப்பட்டதை விட அதிகம்', hi:'लगाई गई प्रतीक्षा अवधि अनुमत सीमा से अधिक है', b:'Your policy applies a 48-month waiting period for pre-existing diseases, above the 36-month maximum IRDAI allows, and you have been covered for 41 continuous months.', c:['cap','pol','cert','rej']}
+    {h:'The waiting period applied is longer than allowed', ta:'விதிக்கப்பட்ட காத்திருப்பு காலம் அனுமதிக்கப்பட்டதை விட அதிகம்', hi:'लगाई गई प्रतीक्षा अवधि अनुमत सीमा से अधिक है', b:'Your policy applies a 48-month waiting period for pre-existing diseases, above the 36-month maximum IRDAI allows, and you have been covered for 41 continuous months.', bta:'முன்பே உள்ள நோய்களுக்கு உங்கள் பாலிசி 48 மாத காத்திருப்பு காலத்தை விதிக்கிறது. IRDAI அனுமதிக்கும் அதிகபட்சம் 36 மாதங்கள். நீங்கள் 41 மாதங்களாகத் தொடர்ந்து காப்பீட்டில் உள்ளீர்கள்.', bhi:'आपकी पॉलिसी पहले से मौजूद बीमारियों पर 48 महीने की प्रतीक्षा अवधि लगाती है, जबकि IRDAI अधिकतम 36 महीने की अनुमति देता है। आप 41 महीनों से लगातार कवर हैं।', c:['cap','pol','cert','rej']}
   ],
   strength: 3,
   head: {en:'Strong case. Appeal this rejection', ta:'வலுவான வழக்கு. இந்த மறுப்பை எதிர்த்து மேல்முறையீடு செய்யுங்கள்', hi:'मज़बूत मामला। इस अस्वीकृति के ख़िलाफ़ अपील करें'},
   sum: {en:'1 ground found, every citation verified. The policy\'s 48-month waiting period is above the 36-month maximum, and you have been covered for 41 months.',
-        ta:'பாலிசி 48 மாத காத்திருப்பு காலத்தை விதிக்கிறது; அதிகபட்ச வரம்பு 36 மாதங்கள். நீங்கள் 41 மாதங்களாக காப்பீட்டில் உள்ளீர்கள்.',
-        hi:'पॉलिसी 48 महीने की प्रतीक्षा अवधि लगाती है, जबकि अधिकतम सीमा 36 महीने है। आप 41 महीनों से कवर हैं।'},
+        ta:'1 காரணம் கண்டறியப்பட்டது; ஒவ்வொரு மேற்கோளும் சரிபார்க்கப்பட்டது. பாலிசியின் 48 மாத காத்திருப்பு காலம் அதிகபட்ச வரம்பான 36 மாதங்களை விட அதிகம்; நீங்கள் 41 மாதங்களாகக் காப்பீட்டில் உள்ளீர்கள்.',
+        hi:'1 आधार मिला, हर उद्धरण की जाँच हो चुकी है। पॉलिसी की 48 महीने की प्रतीक्षा अवधि अधिकतम 36 महीने से ज़्यादा है, और आप 41 महीनों से कवर हैं।'},
   prec: [],
   precNote: NO_PREC_NOTE,
   precTip: '',
@@ -231,13 +250,13 @@ const CASES = [
     disch: {e:'E3', t:'Discharge summary, page 1', q:'Patient admitted for 2 days for observation and supportive care.'}
   },
   grounds: [
-    {h:'Your doctor\'s notes support the admission', ta:'உங்கள் மருத்துவரின் குறிப்புகள் மருத்துவமனை அனுமதியை ஆதரிக்கின்றன', hi:'आपके डॉक्टर के नोट भर्ती का समर्थन करते हैं', b:'Your treating doctor recorded a platelet count of 85,000 and admitted you for monitoring and IV fluids. No IRDAI rule is clearly broken here, so the appeal rests on medical evidence: ask your doctor for a short certificate explaining why admission was needed.', c:['notes','disch','rej']}
+    {h:'Your doctor\'s notes support the admission', ta:'உங்கள் மருத்துவரின் குறிப்புகள் மருத்துவமனை அனுமதியை ஆதரிக்கின்றன', hi:'आपके डॉक्टर के नोट भर्ती का समर्थन करते हैं', b:'Your treating doctor recorded a platelet count of 85,000 and admitted you for monitoring and IV fluids. No IRDAI rule is clearly broken here, so the appeal rests on medical evidence: ask your doctor for a short certificate explaining why admission was needed.', bta:'உங்களுக்குச் சிகிச்சை அளித்த மருத்துவர் பிளேட்லெட் எண்ணிக்கையை 85,000 எனப் பதிவு செய்து, கண்காணிப்புக்கும் IV திரவங்களுக்கும் உங்களை அனுமதித்தார். இங்கு எந்த IRDAI விதியும் தெளிவாக மீறப்படவில்லை; எனவே மேல்முறையீடு மருத்துவ ஆதாரத்தைச் சார்ந்தது. மருத்துவமனையில் சேர்ப்பது ஏன் அவசியம் என்று விளக்கும் சிறு சான்றிதழை உங்கள் மருத்துவரிடம் கேளுங்கள்.', bhi:'आपका इलाज करने वाले डॉक्टर ने प्लेटलेट गिनती 85,000 दर्ज की और निगरानी व IV फ़्लूइड के लिए आपको भर्ती किया। यहाँ कोई IRDAI नियम स्पष्ट रूप से नहीं टूटा, इसलिए अपील चिकित्सा प्रमाण पर टिकी है: अपने डॉक्टर से एक छोटा प्रमाणपत्र लें जिसमें लिखा हो कि भर्ती क्यों ज़रूरी थी।', c:['notes','disch','rej']}
   ],
   strength: 2,
   head: {en:'Fair case. Appeal with your doctor\'s support', ta:'நியாயமான வழக்கு. உங்கள் மருத்துவரின் ஆதரவுடன் மேல்முறையீடு செய்யுங்கள்', hi:'ठीक-ठाक मामला। अपने डॉक्टर के समर्थन से अपील करें'},
   sum: {en:'No rule is clearly broken. Your doctor\'s notes record a platelet count of 85,000, which supports admission. Get a doctor\'s certificate before you send the appeal.',
-        ta:'எந்த விதியும் தெளிவாக மீறப்படவில்லை. உங்கள் மருத்துவர் குறிப்பில் பிளேட்லெட் எண்ணிக்கை 85,000 எனப் பதிவாகியுள்ளது; இது மருத்துவமனை அனுமதியை ஆதரிக்கிறது.',
-        hi:'कोई नियम स्पष्ट रूप से नहीं टूटा। आपके डॉक्टर के नोट में प्लेटलेट गिनती 85,000 दर्ज है, जो भर्ती को सही ठहराती है।'},
+        ta:'எந்த விதியும் தெளிவாக மீறப்படவில்லை. உங்கள் மருத்துவரின் குறிப்புகளில் பிளேட்லெட் எண்ணிக்கை 85,000 எனப் பதிவாகியுள்ளது; இது மருத்துவமனை அனுமதியை ஆதரிக்கிறது. மேல்முறையீட்டை அனுப்பும் முன் மருத்துவரிடம் சான்றிதழ் பெறுங்கள்.',
+        hi:'कोई नियम स्पष्ट रूप से नहीं टूटा। आपके डॉक्टर के नोट में प्लेटलेट गिनती 85,000 दर्ज है, जो भर्ती का समर्थन करती है। अपील भेजने से पहले डॉक्टर से प्रमाणपत्र ले लें।'},
   prec: [],
   precNote: NO_PREC_NOTE,
   precTip: '',
@@ -370,7 +389,7 @@ home: () => `
       <h1>Rejected health insurance claim? Get a cited appeal letter in minutes.</h1>
       <p class="mute">ClaimBack reads the insurer's letter and your policy, checks them against IRDAI rules, shows how the Ombudsman ruled in cases like yours, and writes the appeal in English, Tamil or Hindi. Free for patients.</p>
       <p style="display:flex;gap:12px;flex-wrap:wrap;margin-top:24px"><a class="btn" href="#try">Check my rejection</a><a class="btn ghost" href="#analyse">Try the sample case</a></p>
-      <p class="small mute">Documents are deleted after 24 hours. Runs on our own open-source model.</p>
+      <p class="small mute">Your letter is checked in your browser; nothing is uploaded. Our fine-tuned open model joins the app in the 24-hour build.</p>
     </div>
     <div class="case">
       <div class="doc" style="padding-right:clamp(24px,18vw,236px)">
@@ -462,23 +481,24 @@ analyse: () => `
 verdict: () => `
   ${caseTabs()}
   <div class="card" style="margin-bottom:24px"><div class="verdict">
-    <div style="flex:1 1 320px"><p class="small mute" style="margin:0">Case strength</p>
-      <h1 class="${lang==='en'?'':lang}" style="margin:4px 0 0">${K().head[lang]}</h1>
+    <div style="flex:1 1 320px"><p class="small mute" style="margin:0">${tr(UI.strength)}</p>
+      <h1 ${lang==='en'?'':`lang="${lang}" class="${lang}"`} style="margin:4px 0 0">${K().head[lang]}</h1>
       <div class="meter">${[1,2,3].map(n=>`<span class="${n<=K().strength?'on':''}"></span>`).join('')}</div>
-      <p class="${lang==='en'?'':lang}" style="margin:8px 0 0">${K().sum[lang]}</p>
+      <p ${lang==='en'?'':`lang="${lang}" class="${lang}"`} style="margin:8px 0 0">${K().sum[lang]}</p>
     </div>
-    <div><p class="small mute" style="margin:0">At stake</p><div class="big" style="font-size:clamp(44px,7vw,68px)">${inr(K().C.amount)}</div></div>
+    <div><p class="small mute" style="margin:0">${tr(UI.stake)}</p><div class="big" style="font-size:clamp(44px,7vw,68px)">${inr(K().C.amount)}</div></div>
   </div></div>
   <div class="grid two">
-    <div><h2>Grounds for appeal</h2>
-      ${K().grounds.map(g=>`<div class="ground"><h3>${lang==='en'?g.h:`<span class="${lang}">${g[lang]}</span>`}</h3><p class="small" style="margin:0">${g.b}</p>
+    <div><h2>${tr(UI.grounds)}</h2>
+      ${K().grounds.map(g=>`<div class="ground"><h3>${tr({en:g.h, ta:g.ta, hi:g.hi})}</h3><p class="small" style="margin:0">${tr({en:g.b, ta:g.bta, hi:g.bhi})}</p>
         <div class="chips">${chipsFor(g.c)}</div></div>`).join('')}
-      <p><a class="btn" href="#letter">Write my appeal letter</a></p>
+      ${lang==='en'?'':`<p class="small mute">${tr(UI.srcnote)}</p>`}
+      <p><a class="btn" href="#letter">${tr(UI.write)}</a></p>
     </div>
-    <div class="card"><h2>Past Ombudsman decisions like yours</h2>
-      <p class="small mute">${K().precNote}</p>
-      ${K().prec.map(([d,o,k])=>`<div class="prec"><span>${d}</span><span class="tag ${k}">${o}</span></div>`).join('')}
-      ${K().precTip?`<p class="small" style="margin-top:12px">${K().precTip}</p>`:''}
+    <div class="card"><h2>${tr(UI.prec)}</h2>
+      <p class="small mute">${tr(K().precNote)}</p>
+      ${K().prec.map(([d,o,k,t])=>`<div class="prec">${tr({en:d, ...(t||{})})}<span class="tag ${k}">${tr(UI[o])}</span></div>`).join('')}
+      ${K().precTip?`<p class="small" style="margin-top:12px">${tr(K().precTip)}</p>`:''}
     </div>
   </div>`,
 letter: () => `
@@ -529,7 +549,7 @@ track: () => `
 const app = document.getElementById('app'), nav = document.getElementById('nav'), drawer = document.getElementById('drawer');
 let timer;
 function render(){
-  document.documentElement.lang = lang;
+  document.documentElement.lang = 'en';
   const id = (location.hash.slice(1) || 'home');
   const cur = Object.prototype.hasOwnProperty.call(page, id) ? id : 'home';
   nav.innerHTML = S.map(([k,l])=>`<a href="#${k}" ${k===cur?'aria-current="page"':''}>${l}</a>`).join('');

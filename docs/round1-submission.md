@@ -41,4 +41,4 @@ ClaimBack is a free AI agent that turns a rejection letter into a cited appeal, 
 
 ## How we differ from similar projects
 
-Other open projects also draft appeals for rejected Indian health claims (for example bima-claim-saathi, bima-nyay and ClauseWise). ClaimBack adds Tamil, an open fine-tuned model with published held-out results, and a hard block on any unverified citation.
+About 20 open projects on GitHub also help with rejected Indian health claims (for example Kavach, ClaimVani, Bima Nyay, Bima Claim Saathi and ClauseWise). Most send the documents to a hosted AI API such as Gemini or Groq. ClaimBack is built on an open model we fine-tuned ourselves on Adaption, with held-out results published in the repository; it keeps the legal limits in tested code tied to IRDAI clauses; it blocks the letter until every quote is found word for word; it works in Tamil and Hindi; and today's live checker reads the letter in the browser without uploading it.

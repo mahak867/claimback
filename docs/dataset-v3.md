@@ -76,12 +76,14 @@ python tools/dataset_v3/combine.py v2_export.jsonl data/v3/train_upload.jsonl da
 
 This step has been tried on v1 letters only, because v2 is not in this repo. Upload the result as raw data, with no rewriting and no added rows: rewriting could break the word-for-word quotes. Epochs and learning rate are our choice, not tuned values. Read the settings the platform actually used afterwards, because run 1's differed from the request.
 
-Then score both models the same way:
+**Before paying for run 2**, score the untuned model with [`eval/untuned_check.ipynb`](../eval/untuned_check.ipynb) on a free Colab GPU. If it already gets 90% on the clause and the exact reason sentence, skip run 2.
+
+Afterwards, score both models the same way:
 
 ```bash
 export CLAIMBACK_SYSTEM_PROMPT=user
 mkdir -p eval/run2
-CLAIMBACK_NO_ADAPTER=1 python tools/run_local_adapter.py adapter eval/test_v3_hard.jsonl eval/run2/base.jsonl
+python tools/run_local_adapter.py none eval/test_v3_hard.jsonl eval/run2/base.jsonl
 python tools/run_local_adapter.py adapter eval/test_v3_hard.jsonl eval/run2/tuned.jsonl
 python tools/compare_runs.py eval/test_v3_hard.jsonl eval/run2/base.jsonl eval/run2/tuned.jsonl
 ```

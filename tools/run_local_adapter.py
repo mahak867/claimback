@@ -7,7 +7,8 @@
 4. python tools/eval_extraction.py test_clean.jsonl predictions.jsonl
 
 The base model is Qwen/Qwen3.5-4B, downloaded from Hugging Face on first run (about 8 GB).
-Letters are sent exactly as in training: one user message, no system prompt, greedy decoding.
+Decoding is greedy. By default the letter is sent alone, as in run 1's training data. For a model trained on the v3 file set
+CLAIMBACK_SYSTEM_PROMPT=user, so the prompt matches its training.
 """
 import json
 import os
@@ -16,7 +17,7 @@ import time
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from run_model import IN_KEYS, SYSTEM, parse_answer  # noqa: E402
+from run_model import IN_KEYS, chat, parse_answer  # noqa: E402
 
 BASE = os.environ.get("CLAIMBACK_BASE", "Qwen/Qwen3.5-4B")
 
@@ -71,9 +72,7 @@ def main(adapter_dir, test_path, out_path):
     with open(out_path, "w", encoding="utf-8") as f:
         for i, r in enumerate(rows, 1):
             letter = next(r[k] for k in IN_KEYS if k in r)
-            msgs = [{"role": "user", "content": letter}]
-            if os.environ.get("CLAIMBACK_SYSTEM_PROMPT") == "1":  # state the 11-field schema explicitly
-                msgs.insert(0, {"role": "system", "content": SYSTEM})
+            msgs = chat(letter)  # CLAIMBACK_SYSTEM_PROMPT picks the format, see run_model.chat
             try:  # Qwen chat templates can add a "thinking" block; turn it off where supported.
                 prompt = tok.apply_chat_template(msgs, tokenize=False, add_generation_prompt=True, enable_thinking=False)
             except TypeError:

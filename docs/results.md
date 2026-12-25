@@ -49,8 +49,9 @@ Qwen3.5-4B (Apache-2.0) with the LoRA adapter trained on dataset v2 by Adaption 
 
 Both models were given the same instruction listing the 11 fields and allowed values, because run 1 did not learn the exact field names on its own.
 
-**What this shows.** The open 4B model lifts extraction from 66% (rules) to about 91%, and the reason from 0.80 to 0.92 macro-F1. Run 1's fine-tuning does **not** yet beat prompting the untuned model (differences of 1-5 points are within noise on 60 letters); its one gain is that it never invented a quote. With 1 epoch and simple test letters, the base model already does well. **Run 2** (3 epochs, higher learning rate) is meant to learn the format without instructions and to beat the base model on the hard field, the exact reason sentence, measured on harder held-out letters.
+**What this shows.** The open 4B model lifts extraction from 66% (rules) to about 91%, and the reason from 0.80 to 0.92 macro-F1. Run 1's fine-tuning does **not** yet beat prompting the untuned model (differences of 1-5 points are within noise on 60 letters); its one gain is that it never invented a quote. With 1 epoch and simple test letters, the base model already does well. The numbers behind that are in [run1-analysis.md](run1-analysis.md). **Run 2** (3 epochs, higher learning rate) will be trained and tested with the same prompt, on the harder letters in [dataset-v3.md](dataset-v3.md).
 
+## Dataset quality
 
 
 | Version | Rows | Usable under `validate_dataset.py` | Inputs that were instructions | Quotes not verbatim | Notes |
@@ -81,4 +82,4 @@ v2 came from the rewritten description in [adaption-dataset-v2.md](adaption-data
 
 ## Software
 
-38 Python tests (rules, citations, letter, deadlines, precedent finder, extraction baseline and evaluator, dataset checker), plus browser tests and a WCAG 2.2 AA accessibility audit of all six prototype screens in light and dark mode on laptop and phone. All run on every push.
+56 Python tests (rules, citations, letter, deadlines, precedent finder, extraction baseline and evaluator, dataset checker, v3 letters), plus browser tests and a WCAG 2.2 AA accessibility audit of all six prototype screens in light and dark mode on laptop and phone. All run on every push.

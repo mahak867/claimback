@@ -8,7 +8,8 @@
 
 The base model is Qwen/Qwen3.5-4B, downloaded from Hugging Face on first run (about 8 GB).
 Decoding is greedy. By default the letter is sent alone, as in run 1's training data. For a model trained on the v3 file set
-CLAIMBACK_SYSTEM_PROMPT=user, so the prompt matches its training.
+CLAIMBACK_SYSTEM_PROMPT=user, so the prompt matches its training. Use "none" in place of the adapter folder to run the
+untuned model. Delete the answers file before a fresh run, because an existing one is continued.
 """
 import json
 import os
@@ -50,27 +51,30 @@ def text_only_adapter(adapter: Path) -> Path:
 
 def main(adapter_dir, test_path, out_path):
     import torch
-    from peft import PeftModel
     from transformers import AutoModelForCausalLM, AutoTokenizer
 
-    adapter = find_adapter(Path(adapter_dir))
+    # "none" runs the untuned base model, for a like-for-like comparison. CLAIMBACK_NO_ADAPTER=1 does too, but keeps the
+    # tokenizer saved with the adapter.
+    adapter = None if adapter_dir == "none" else find_adapter(Path(adapter_dir))
     # Use the tokenizer and chat template saved with the adapter: exactly what training used.
-    tok = AutoTokenizer.from_pretrained(str(adapter) if (adapter / "tokenizer_config.json").exists() else BASE)
+    tok = AutoTokenizer.from_pretrained(str(adapter) if adapter and (adapter / "tokenizer_config.json").exists() else BASE)
     # bfloat16 is the training precision and halves memory (~9 GB), so it also fits CPU-only machines.
     model = AutoModelForCausalLM.from_pretrained(
         BASE, dtype=torch.bfloat16, low_cpu_mem_usage=True,
         device_map="auto" if torch.cuda.is_available() else None)
-    # CLAIMBACK_NO_ADAPTER=1 runs the untuned base model, for a like-for-like comparison.
-    if os.environ.get("CLAIMBACK_NO_ADAPTER") != "1":
+    if adapter and os.environ.get("CLAIMBACK_NO_ADAPTER") != "1":
+        from peft import PeftModel
         model = PeftModel.from_pretrained(model, str(text_only_adapter(adapter)))
     model = model.eval()
 
     rows = [json.loads(l) for l in open(test_path, encoding="utf-8")]
     limit = int(os.environ.get("CLAIMBACK_LIMIT", "0"))
     rows = rows[:limit] if limit else rows
+    # A free notebook can disconnect: run the same command again and it carries on after the last saved answer.
+    done = len(Path(out_path).read_text(encoding="utf-8").splitlines()) if Path(out_path).exists() else 0
     start = time.time()
-    with open(out_path, "w", encoding="utf-8") as f:
-        for i, r in enumerate(rows, 1):
+    with open(out_path, "a", encoding="utf-8") as f:
+        for i, r in enumerate(rows[done:], 1):
             letter = next(r[k] for k in IN_KEYS if k in r)
             msgs = chat(letter)  # CLAIMBACK_SYSTEM_PROMPT picks the format, see run_model.chat
             try:  # Qwen chat templates can add a "thinking" block; turn it off where supported.
@@ -79,11 +83,11 @@ def main(adapter_dir, test_path, out_path):
                 prompt = tok.apply_chat_template(msgs, tokenize=False, add_generation_prompt=True)
             ids = tok(prompt, return_tensors="pt").to(model.device)
             with torch.no_grad():
-                out = model.generate(**ids, max_new_tokens=400, do_sample=False)
+                out = model.generate(**ids, max_new_tokens=900, do_sample=False)
             text = tok.decode(out[0][ids["input_ids"].shape[1]:], skip_special_tokens=True)
             f.write(json.dumps(parse_answer(text), ensure_ascii=False) + "\n")
             f.flush()
-            print(f"{i}/{len(rows)}  {(time.time() - start) / i:.1f}s per letter", flush=True)
+            print(f"{done + i}/{len(rows)}  {(time.time() - start) / i:.1f}s per letter", flush=True)
     print(f"\nWrote {out_path}")
 
 

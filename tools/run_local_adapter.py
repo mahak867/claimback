@@ -10,6 +10,7 @@ The base model is Qwen/Qwen3.5-4B, downloaded from Hugging Face on first run (ab
 Decoding is greedy. By default the letter is sent alone, as in run 1's training data. For a model trained on the v3 file set
 CLAIMBACK_SYSTEM_PROMPT=user, so the prompt matches its training. Use "none" in place of the adapter folder to run the
 untuned model. Delete the answers file before a fresh run, because an existing one is continued.
+A GPU answers eight letters at a time; CLAIMBACK_BATCH changes that.
 """
 import json
 import os
@@ -72,22 +73,33 @@ def main(adapter_dir, test_path, out_path):
     rows = rows[:limit] if limit else rows
     # A free notebook can disconnect: run the same command again and it carries on after the last saved answer.
     done = len(Path(out_path).read_text(encoding="utf-8").splitlines()) if Path(out_path).exists() else 0
+    # The model's own config stops only at <|endoftext|>, but a chat answer ends with <|im_end|>. Without both, every
+    # letter runs on to the token limit.
+    ends = {tok.eos_token_id, tok.convert_tokens_to_ids("<|im_end|>"), tok.convert_tokens_to_ids("<|endoftext|>")}
+    stop = sorted(e for e in ends if isinstance(e, int) and e >= 0)
+    # Letters answered at once. 8 should fit a free T4's 15 GB (an estimate); set CLAIMBACK_BATCH=1 if memory runs out.
+    batch = max(1, int(os.environ.get("CLAIMBACK_BATCH") or (8 if torch.cuda.is_available() else 1)))
+    tok.padding_side = "left"
+    if tok.pad_token_id is None:
+        tok.pad_token = tok.eos_token
     start = time.time()
     with open(out_path, "a", encoding="utf-8") as f:
-        for i, r in enumerate(rows[done:], 1):
-            letter = next(r[k] for k in IN_KEYS if k in r)
-            msgs = chat(letter)  # CLAIMBACK_SYSTEM_PROMPT picks the format, see run_model.chat
-            try:  # Qwen chat templates can add a "thinking" block; turn it off where supported.
-                prompt = tok.apply_chat_template(msgs, tokenize=False, add_generation_prompt=True, enable_thinking=False)
-            except TypeError:
-                prompt = tok.apply_chat_template(msgs, tokenize=False, add_generation_prompt=True)
-            ids = tok(prompt, return_tensors="pt").to(model.device)
+        for at in range(done, len(rows), batch):
+            prompts = []
+            for r in rows[at:at + batch]:
+                msgs = chat(next(r[k] for k in IN_KEYS if k in r))  # CLAIMBACK_SYSTEM_PROMPT picks the format, see run_model.chat
+                try:  # Qwen chat templates can add a "thinking" block; turn it off where supported.
+                    prompts.append(tok.apply_chat_template(msgs, tokenize=False, add_generation_prompt=True, enable_thinking=False))
+                except TypeError:
+                    prompts.append(tok.apply_chat_template(msgs, tokenize=False, add_generation_prompt=True))
+            ids = tok(prompts, return_tensors="pt", padding=True).to(model.device)
             with torch.no_grad():
-                out = model.generate(**ids, max_new_tokens=900, do_sample=False)
-            text = tok.decode(out[0][ids["input_ids"].shape[1]:], skip_special_tokens=True)
-            f.write(json.dumps(parse_answer(text), ensure_ascii=False) + "\n")
+                out = model.generate(**ids, max_new_tokens=900, do_sample=False, eos_token_id=stop, pad_token_id=tok.pad_token_id)
+            for answer in out[:, ids["input_ids"].shape[1]:]:
+                f.write(json.dumps(parse_answer(tok.decode(answer, skip_special_tokens=True)), ensure_ascii=False) + "\n")
             f.flush()
-            print(f"{done + i}/{len(rows)}  {(time.time() - start) / i:.1f}s per letter", flush=True)
+            now = at + len(prompts)
+            print(f"{now}/{len(rows)}  {(time.time() - start) / (now - done):.1f}s per letter", flush=True)
     print(f"\nWrote {out_path}")
 
 

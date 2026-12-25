@@ -68,6 +68,13 @@ def main(gold_path, pred_path=None):
     if pred_path:
         preds = [json.loads(l) for l in open(pred_path, encoding="utf-8")]
         label = "model"
+        if len(preds) > len(rows):
+            sys.exit(f"{len(preds)} answers for {len(rows)} letters: these files don't belong together.")
+        if len(preds) < len(rows):  # an unfinished run: score what was answered, and say so
+            print(f"Only {len(preds)} of {len(rows)} letters were answered. The scores cover those letters alone.\n")
+            rows = rows[:len(preds)]
+        if not rows:
+            sys.exit("No answers to score yet.")
     else:
         preds = [extract(letter) for letter, _ in rows]
         label = "rule-based baseline"

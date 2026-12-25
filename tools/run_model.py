@@ -12,7 +12,6 @@ Usage:
 """
 import json
 import os
-import re
 import sys
 import urllib.request
 
@@ -30,9 +29,9 @@ SYSTEM = ("Read the Indian health insurance claim rejection letter and return on
 
 
 def parse_answer(text: str) -> dict:
-    m = re.search(r"\{.*\}", text or "", re.S)
-    try:
-        out = json.loads(m.group(0)) if m else {}
+    text = text or ""
+    try:  # read the first JSON object only, so anything a model adds after it can't spoil the answer
+        out = json.JSONDecoder().raw_decode(text, text.index("{"))[0] if "{" in text else {}
     except json.JSONDecodeError:
         out = {}
     return {k: out.get(k) for k in FIELDS} if isinstance(out, dict) else {k: None for k in FIELDS}

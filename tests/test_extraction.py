@@ -73,3 +73,18 @@ def test_find_adapter_handles_nested_tarball(tmp_path):
 def test_held_out_set_is_disjoint_from_training_style_inputs():
     rows = [json.loads(l) for l in open("eval/test_v1_held_out.jsonl", encoding="utf-8")]
     assert len(rows) == 401 and all("enhanced_prompt" in r for r in rows)
+
+
+def test_model_answer_with_text_after_it():
+    from run_model import parse_answer
+    assert parse_answer('{"diagnosis": "dengue"}\nuser\n{"x": 1}')["diagnosis"] == "dengue"
+    assert parse_answer('{"diagnosis": "den')["diagnosis"] is None
+
+
+def test_unfinished_run_is_scored_on_its_own_letters(tmp_path):
+    gold = [{"prompt": f"letter {i}", "completion": json.dumps({"diagnosis": f"d{i}"})} for i in range(4)]
+    g, p = tmp_path / "g.jsonl", tmp_path / "p.jsonl"
+    g.write_text("\n".join(map(json.dumps, gold)))
+    p.write_text("\n".join(json.dumps({"diagnosis": f"d{i}"}) for i in range(2)))
+    out = subprocess.run([sys.executable, "tools/eval_extraction.py", str(g), str(p)], capture_output=True, text=True)
+    assert "Only 2 of 4" in out.stdout and "mean field accuracy      100.0%" in out.stdout, out.stdout + out.stderr

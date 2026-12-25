@@ -7,3 +7,4 @@ data/
 .env
 !eval/*.jsonl
 !eval/run*/*.jsonl
+!docs/dataset-v3-language-review.csv
